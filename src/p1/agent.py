@@ -84,3 +84,21 @@ response3 = client.chat.completions.create(
 )
 
 # print(response3.choices[0].message.content,"<--->",response3.choices[0].finish_reason)
+
+# tokenization and tokens usage and limitations 
+
+response4 = client.chat.completions.create(
+    model= model_name,
+    messages=[
+        {
+            "role": "user",
+            "content": "how indian currency performing against us dollar"
+        }
+    ],
+    temperature=1,
+    max_tokens=1000
+) 
+
+usage = response4.usage
+# print(f"Input tokens : {usage.prompt_tokens}, Completion tokens : {usage.completion_tokens}, Total Tokens : {usage.total_tokens} ")
+# print(response4.choices[0].finish_reason) # length if limit exceed or stop if within max_token range
