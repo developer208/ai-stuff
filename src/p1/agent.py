@@ -2,6 +2,9 @@
 import os
 from dotenv import load_dotenv
 from groq import Groq
+from pydantic import BaseModel
+from pathlib import Path
+import pymupdf as fitz
 
 load_dotenv()
 
@@ -28,7 +31,7 @@ response = client.chat.completions.create(
         }
     ],
     temperature=0.7,
-    max_tokens=1000
+    max_tokens=10
 )
 
 # print(response.choices[0].message.content)
@@ -55,14 +58,14 @@ response1 = client.chat.completions.create(
     model=model_name,
     messages=messages1,
     temperature=1,
-    max_tokens=500
+    max_tokens=10
 )
 
 response2 = client.chat.completions.create(
     model=model_name,
     messages=messages2,
     temperature=1,
-    max_tokens=500
+    max_tokens=10
 )
 
 # print(response1.choices[0].message.content)
@@ -96,9 +99,77 @@ response4 = client.chat.completions.create(
         }
     ],
     temperature=1,
-    max_tokens=1000
+    max_tokens=10
 ) 
 
 usage = response4.usage
 # print(f"Input tokens : {usage.prompt_tokens}, Completion tokens : {usage.completion_tokens}, Total Tokens : {usage.total_tokens} ")
 # print(response4.choices[0].finish_reason) # length if limit exceed or stop if within max_token range
+
+# Pydantic and json formatted ouput code
+
+def pdf_to_string():
+
+    pdf_path = Path(
+        "/home/vedang/Desktop/ai/p1/src/data/Vedang_Mule_Mern_Resume.pdf"
+    )
+
+    text = ""
+
+    with fitz.open(pdf_path) as pdf:
+
+        for page in pdf:
+            text += page.get_text("text") + "\n"
+
+    return text
+
+class Experience(BaseModel):
+    company: str
+    role: str
+    start_date: str
+    end_date: str
+
+class Resume(BaseModel):
+    name: str
+    email: str
+    phone: str
+    skills: list[str]
+    experience: list[Experience]
+
+
+resume_format = Resume.model_json_schema() 
+
+
+messages5 = [
+    {
+        "role": "system",
+        "content": "You are a Hr of a company and you have to extract the resume data from the given resume pdf and convert it into json format using pydantic model"
+    },
+    {
+        "role": "user",
+        "content": f"""
+        please evaluate the given resume
+        {pdf_to_string()}      
+
+        use format for response
+        {resume_format} 
+        """
+    }
+]
+
+response5 = client.chat.completions.create(
+    model=model_name,
+    messages=messages5,
+    temperature=1,
+    response_format={
+        "type": "json_object",
+    }
+)
+
+resume_json = response5.choices[0].message.content
+resume_data = Resume.model_validate_json(resume_json)
+print(resume_data.name)
+print(resume_data.email)
+print(resume_data.phone)
+print(resume_data.skills)
+print(resume_data.experience)
